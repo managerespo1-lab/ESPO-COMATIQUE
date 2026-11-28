@@ -1,0 +1,395 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Authenticated merchant profile and company configuration for ESPO COMATIQUE.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the merchant.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email.",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Merchant Google display name.",
+          "maxLength": 150
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Business name displayed on invoices.",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "sectorId": {
+          "type": "string",
+          "description": "Identifier of selected or custom commercial sector.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "sectorLabel": {
+          "type": "string",
+          "description": "Display label of the commercial sector.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "activityLabel": {
+          "type": "string",
+          "description": "Specific sales activity of the business.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Owner or manager full name.",
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Business phone number.",
+          "maxLength": 40
+        },
+        "address": {
+          "type": "string",
+          "description": "Business physical address.",
+          "maxLength": 250
+        },
+        "taxId": {
+          "type": "string",
+          "description": "Optional fiscal registration number.",
+          "maxLength": 80
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Currency symbol or code (default or manual entry) used across POS and invoices."
+        },
+        "receiptFooter": {
+          "type": "string",
+          "description": "Footer message printed on invoices.",
+          "maxLength": 250
+        },
+        "licenseActivated": {
+          "type": "boolean",
+          "description": "Whether the merchant Pro license has been activated."
+        },
+        "licenseKeyMasked": {
+          "type": "string",
+          "description": "Masked preview of the activated license key.",
+          "maxLength": 40
+        },
+        "licenseActivatedAt": {
+          "type": "string",
+          "description": "ISO timestamp when license was activated.",
+          "maxLength": 40
+        },
+        "licenseProvider": {
+          "type": "string",
+          "enum": ["whatsapp_manual", "mobile_money_api", "owner_admin"],
+          "description": "Channel used to obtain the activation key or owner bypass."
+        },
+        "licenseReceipt": {
+          "type": "string",
+          "description": "Server-signed cryptographic license receipt.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when workspace was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when workspace was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "companyName",
+        "sectorId",
+        "sectorLabel",
+        "activityLabel",
+        "currency",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ServeOrder": {
+      "title": "ServeOrder",
+      "description": "Real-time counter-to-warehouse preparation basket sent by a cashier/seller (facturier) to the warehouse loader (chargeur) for assembly and handover to cashier or courier.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Merchant Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderNumber": {
+          "type": "string",
+          "description": "Sequential serve ticket identifier (e.g. SRV-101).",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Name of the seller/facturier who took the customer request.",
+          "maxLength": 100
+        },
+        "customerLabel": {
+          "type": "string",
+          "description": "Customer name or counter label.",
+          "maxLength": 120
+        },
+        "destination": {
+          "type": "string",
+          "enum": ["facturier", "livreur"],
+          "description": "Target recipient once the loader finishes gathering items."
+        },
+        "courierOrCounterNote": {
+          "type": "string",
+          "description": "Delivery address, courier name, or counter pickup note.",
+          "maxLength": 250
+        },
+        "rawRequestText": {
+          "type": "string",
+          "description": "Original dictated or written description of what the customer wants.",
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "claimed", "prepared", "delivered"],
+          "description": "Preparation and delivery workflow state."
+        },
+        "invoiceNumber": {
+          "type": "string",
+          "description": "Linked invoice number if originating from a cashier invoice.",
+          "maxLength": 40
+        },
+        "saleId": {
+          "type": "string",
+          "description": "Linked local sale ID.",
+          "maxLength": 80
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Invoice total amount when dispatched from billing."
+        },
+        "currencyLabel": {
+          "type": "string",
+          "description": "Currency label for invoice amount.",
+          "maxLength": 20
+        },
+        "claimedByDeviceId": {
+          "type": "string",
+          "description": "Collaborator device ID that pressed Recu.",
+          "maxLength": 80
+        },
+        "claimedByName": {
+          "type": "string",
+          "description": "Name of collaborator who pressed Recu.",
+          "maxLength": 100
+        },
+        "preparedByName": {
+          "type": "string",
+          "description": "Name of collaborator who pressed Prepare.",
+          "maxLength": 100
+        },
+        "deliveredByName": {
+          "type": "string",
+          "description": "Name of courier who checked Livre.",
+          "maxLength": 100
+        },
+        "claimedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "preparedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "deliveredAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list (max 50) of requested products with quantities, units, and gathered checkboxes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when serve order was sent."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "uid",
+        "orderNumber",
+        "destination",
+        "status",
+        "items",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CollaboratorDevice": {
+      "title": "CollaboratorDevice",
+      "description": "Authorized collaborator phone/device configured by the main manager with pre-approved permissions before QR pairing.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Merchant Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "description": "Device or collaborator display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["chargeur", "livreur", "facturier", "polyvalent"],
+          "description": "Primary operational role."
+        },
+        "permissions": {
+          "type": "array",
+          "description": "Exact operations authorized by the main manager."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this device is currently authorized."
+        },
+        "pairingId": {
+          "type": "string",
+          "description": "Unique QR pairing identifier.",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pairedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "label",
+        "role",
+        "permissions",
+        "active",
+        "pairingId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LicenseBinding": {
+      "title": "LicenseBinding",
+      "description": "Immutable 1-to-1 binding between a hashed activation key and a single verified Google merchant account.",
+      "type": "object",
+      "properties": {
+        "keyHash": {
+          "type": "string",
+          "description": "SHA-256 hex hash of the official license key.",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the single Google account that owns this key.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerEmailMasked": {
+          "type": "string",
+          "description": "Masked Google email hint (e.g., ma***@gmail.com) for account mismatch guidance without exposing raw PII.",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "keyMasked": {
+          "type": "string",
+          "description": "Masked preview of the license key.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["whatsapp_manual", "mobile_money_api"],
+          "description": "Activation channel."
+        },
+        "activatedAt": {
+          "type": "string",
+          "description": "ISO timestamp of activation.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "keyHash",
+        "ownerUid",
+        "ownerEmailMasked",
+        "keyMasked",
+        "provider",
+        "activatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Per-user merchant workspace and company profile, strictly private to the owner."
+    },
+    "/users/{userId}/serveOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/ServeOrder" },
+      "description": "Real-time SERVIR preparation baskets and invoices dispatched to chargeurs and couriers."
+    },
+    "/users/{userId}/collaborators/{deviceId}": {
+      "schema": { "$ref": "#/entities/CollaboratorDevice" },
+      "description": "Collaborator devices and permissions managed exclusively by the shop owner."
+    },
+    "/licenses/{keyHash}": {
+      "schema": { "$ref": "#/entities/LicenseBinding" },
+      "description": "Immutable 1-key-to-1-Google-account license binding keyed by SHA-256 hash."
+    }
+  }
+}

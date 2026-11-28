@@ -1,0 +1,392 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidKeyHash(h) {
+      return h is string && h.size() == 64 && h.matches('^[a-f0-9]{64}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'companyName',
+          'sectorId',
+          'sectorLabel',
+          'activityLabel',
+          'currency',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'companyName',
+          'sectorId',
+          'sectorLabel',
+          'activityLabel',
+          'ownerName',
+          'phone',
+          'address',
+          'taxId',
+          'currency',
+          'receiptFooter',
+          'licenseActivated',
+          'licenseKeyMasked',
+          'licenseActivatedAt',
+          'licenseProvider',
+          'licenseReceipt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 200
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 150))
+        && data.companyName is string
+        && data.companyName.size() >= 1
+        && data.companyName.size() <= 150
+        && data.sectorId is string
+        && data.sectorId.size() >= 1
+        && data.sectorId.size() <= 60
+        && data.sectorLabel is string
+        && data.sectorLabel.size() >= 1
+        && data.sectorLabel.size() <= 120
+        && data.activityLabel is string
+        && data.activityLabel.size() >= 1
+        && data.activityLabel.size() <= 120
+        && (!('ownerName' in data) || (data.ownerName is string && data.ownerName.size() <= 120))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && (!('address' in data) || (data.address is string && data.address.size() <= 250))
+        && (!('taxId' in data) || (data.taxId is string && data.taxId.size() <= 80))
+        && data.currency is string
+        && data.currency.size() >= 1
+        && data.currency.size() <= 20
+        && (!('receiptFooter' in data) || (data.receiptFooter is string && data.receiptFooter.size() <= 250))
+        && (!('licenseActivated' in data) || data.licenseActivated is bool)
+        && (!('licenseKeyMasked' in data) || (data.licenseKeyMasked is string && data.licenseKeyMasked.size() <= 40))
+        && (!('licenseActivatedAt' in data) || (data.licenseActivatedAt is string && data.licenseActivatedAt.size() <= 40))
+        && (!('licenseProvider' in data) || (data.licenseProvider is string && data.licenseProvider in ['whatsapp_manual', 'mobile_money_api', 'owner_admin']))
+        && (!('licenseReceipt' in data) || (data.licenseReceipt is string && data.licenseReceipt.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidServeOrder(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'orderNumber',
+          'destination',
+          'status',
+          'items',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'orderNumber',
+          'senderName',
+          'customerLabel',
+          'destination',
+          'courierOrCounterNote',
+          'rawRequestText',
+          'status',
+          'invoiceNumber',
+          'saleId',
+          'totalAmount',
+          'currencyLabel',
+          'claimedByDeviceId',
+          'claimedByName',
+          'preparedByName',
+          'deliveredByName',
+          'claimedAt',
+          'preparedAt',
+          'deliveredAt',
+          'items',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.orderNumber is string
+        && data.orderNumber.size() >= 1
+        && data.orderNumber.size() <= 40
+        && (!('senderName' in data) || (data.senderName is string && data.senderName.size() <= 100))
+        && (!('customerLabel' in data) || (data.customerLabel is string && data.customerLabel.size() <= 120))
+        && data.destination is string
+        && data.destination in ['facturier', 'livreur']
+        && (!('courierOrCounterNote' in data) || (data.courierOrCounterNote is string && data.courierOrCounterNote.size() <= 250))
+        && (!('rawRequestText' in data) || (data.rawRequestText is string && data.rawRequestText.size() <= 1000))
+        && data.status is string
+        && data.status in ['pending', 'claimed', 'prepared', 'delivered']
+        && (!('invoiceNumber' in data) || (data.invoiceNumber is string && data.invoiceNumber.size() <= 40))
+        && (!('saleId' in data) || (data.saleId is string && data.saleId.size() <= 80))
+        && (!('totalAmount' in data) || (data.totalAmount is number && data.totalAmount >= 0))
+        && (!('currencyLabel' in data) || (data.currencyLabel is string && data.currencyLabel.size() <= 20))
+        && (!('claimedByDeviceId' in data) || (data.claimedByDeviceId is string && data.claimedByDeviceId.size() <= 80))
+        && (!('claimedByName' in data) || (data.claimedByName is string && data.claimedByName.size() <= 100))
+        && (!('preparedByName' in data) || (data.preparedByName is string && data.preparedByName.size() <= 100))
+        && (!('deliveredByName' in data) || (data.deliveredByName is string && data.deliveredByName.size() <= 100))
+        && (!('claimedAt' in data) || (data.claimedAt is string && data.claimedAt.size() <= 40))
+        && (!('preparedAt' in data) || (data.preparedAt is string && data.preparedAt.size() <= 40))
+        && (!('deliveredAt' in data) || (data.deliveredAt is string && data.deliveredAt.size() <= 40))
+        && data.items is list
+        && data.items.size() <= 50
+        && (data.items.size() == 0 || data.items[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCollaboratorDevice(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'label',
+          'role',
+          'permissions',
+          'active',
+          'pairingId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'label',
+          'role',
+          'permissions',
+          'active',
+          'pairingId',
+          'pairedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.label is string
+        && data.label.size() >= 1
+        && data.label.size() <= 80
+        && data.role is string
+        && data.role in ['chargeur', 'livreur', 'facturier', 'polyvalent']
+        && data.permissions is list
+        && data.permissions.size() <= 12
+        && (data.permissions.size() == 0 || data.permissions[0] is string)
+        && data.permissions.hasOnly([
+          'view_orders',
+          'claim_order',
+          'prepare_order',
+          'deliver_order',
+          'send_order',
+          'view_invoices',
+          'calcul_auto',
+          'scan_qr'
+        ])
+        && data.active is bool
+        && data.pairingId is string
+        && isValidId(data.pairingId)
+        && data.pairingId.size() <= 80
+        && (!('pairedAt' in data) || (data.pairedAt is string && data.pairedAt.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLicenseBinding(data, keyHash) {
+      return data.keys().hasAll([
+          'keyHash',
+          'ownerUid',
+          'ownerEmailMasked',
+          'keyMasked',
+          'provider',
+          'activatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'keyHash',
+          'ownerUid',
+          'ownerEmailMasked',
+          'keyMasked',
+          'provider',
+          'activatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidKeyHash(data.keyHash)
+        && data.keyHash == keyHash
+        && data.ownerUid is string
+        && data.ownerUid == request.auth.uid
+        && isValidId(data.ownerUid)
+        && data.ownerEmailMasked is string
+        && data.ownerEmailMasked.size() >= 3
+        && data.ownerEmailMasked.size() <= 200
+        && data.keyMasked is string
+        && data.keyMasked.size() >= 1
+        && data.keyMasked.size() <= 40
+        && data.provider is string
+        && data.provider in ['whatsapp_manual', 'mobile_money_api']
+        && data.activatedAt is string
+        && data.activatedAt.size() >= 1
+        && data.activatedAt.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Connection validation document (no PII)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Strict owner-only merchant workspace & company config
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email',
+          'displayName',
+          'companyName',
+          'sectorId',
+          'sectorLabel',
+          'activityLabel',
+          'ownerName',
+          'phone',
+          'address',
+          'taxId',
+          'currency',
+          'receiptFooter',
+          'licenseActivated',
+          'licenseKeyMasked',
+          'licenseActivatedAt',
+          'licenseProvider',
+          'licenseReceipt',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // SERVIR orders & dispatched invoices
+      match /serveOrders/{orderId} {
+        allow get: if isValidId(userId) && isValidId(orderId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(orderId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidServeOrder(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(orderId)
+          && isOwner(userId)
+          && isValidServeOrder(incoming(), userId)
+          && existing().status != 'delivered'
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'items',
+              'status',
+              'claimedByDeviceId',
+              'claimedByName',
+              'preparedByName',
+              'deliveredByName',
+              'claimedAt',
+              'preparedAt',
+              'deliveredAt',
+              'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'items',
+              'status',
+              'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(userId) && isValidId(orderId) && isOwner(userId);
+      }
+
+      // Collaborator devices configured by the main manager
+      match /collaborators/{deviceId} {
+        allow get: if isValidId(userId) && isValidId(deviceId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(deviceId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidCollaboratorDevice(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(deviceId)
+          && isOwner(userId)
+          && isValidCollaboratorDevice(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'label',
+            'role',
+            'permissions',
+            'active',
+            'pairingId',
+            'pairedAt',
+            'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(deviceId) && isOwner(userId);
+      }
+    }
+
+    // Immutable 1-key-to-1-Google-account binding keyed by SHA-256 hash
+    match /licenses/{keyHash} {
+      allow get: if isSignedIn() && isValidKeyHash(keyHash);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidKeyHash(keyHash)
+        && isValidLicenseBinding(incoming(), keyHash)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

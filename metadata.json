@@ -1,0 +1,6 @@
+{
+  "name": "ESPO COMATIQUE",
+  "description": "Gestion commerciale intelligente : calcul auto vocal, scan auto code-barres et photo produit, scannage QR, facturation WhatsApp/SMS et suivi des stocks hors ligne.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
